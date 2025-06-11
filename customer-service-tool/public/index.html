@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Service Tool - Cdiscount</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; background-color: #f4f4f4; color: #333; }
+        header { background-color: #333; color: white; padding: 1em; text-align: center; }
+        main { display: flex; margin-top: 1em; }
+        #discussions-list { width: 35%; margin-right: 1em; background-color: white; padding: 1em; box-shadow: 0 0 10px rgba(0,0,0,0.1); max-height: 80vh; overflow-y: auto;}
+        #discussion-detail { flex-grow: 1; background-color: white; padding: 1em; box-shadow: 0 0 10px rgba(0,0,0,0.1); max-height: 80vh; display: flex; flex-direction: column; }
+        .discussion-item { padding: 0.8em; border-bottom: 1px solid #eee; cursor: pointer; }
+        .discussion-item:hover { background-color: #f0f0f0; }
+        .discussion-item.active { background-color: #e0e0e0; font-weight: bold; }
+        .message { margin-bottom: 0.8em; padding: 0.5em; border-radius: 5px; }
+        .message.customer { background-color: #e1f5fe; text-align: left; margin-right: 20%;}
+        .message.seller { background-color: #dcedc8; text-align: right; margin-left: 20%;}
+        .message .author { font-weight: bold; font-size: 0.9em; margin-bottom: 0.2em; color: #555;}
+        .message .timestamp { font-size: 0.8em; color: #777; }
+        #messages-container { flex-grow: 1; overflow-y: auto; margin-bottom: 1em; padding: 0.5em; border: 1px solid #ccc; }
+        #reply-form { display: flex; margin-top: auto; }
+        #reply-form textarea { flex-grow: 1; margin-right: 0.5em; padding: 0.5em; border: 1px solid #ccc; border-radius: 3px;}
+        #reply-form button { padding: 0.7em 1em; background-color: #5cb85c; color: white; border: none; border-radius: 3px; cursor: pointer; }
+        #reply-form button:hover { background-color: #4cae4c; }
+        .loading, .error { text-align: center; padding: 1em; color: #777; }
+        .hidden { display: none; }
+        .controls { margin-bottom: 1em; padding-bottom: 1em; border-bottom: 1px solid #eee; }
+        .controls label, .controls input, .controls select, .controls button { margin-right: 0.5em; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Cdiscount Customer Service</h1>
+    </header>
+    <main>
+        <section id="discussions-list">
+            <h2>Discussions</h2>
+            <div class="controls">
+                <label for="status-filter">Status:</label>
+                <select id="status-filter">
+                    <option value="ALL">All</option>
+                    <option value="OPEN" selected>Open</option>
+                    <option value="CLOSED">Closed</option>
+                    <option value="PENDING_SELLER_RESPONSE">Pending Seller Response</option>
+                </select>
+                <button id="refresh-discussions">Refresh</button>
+            </div>
+            <div id="discussions-container">
+                <div class="loading">Loading discussions...</div>
+            </div>
+        </section>
+        <section id="discussion-detail">
+            <h2>Details</h2>
+            <div id="messages-container">
+                <p class="loading">Select a discussion to view messages.</p>
+            </div>
+            <form id="reply-form" class="hidden">
+                <textarea id="reply-content" placeholder="Type your reply..." rows="3"></textarea>
+                <button type="submit">Send</button>
+            </form>
+        </section>
+    </main>
+    <script src="/js/app.js"></script>
+</body>
+</html>
