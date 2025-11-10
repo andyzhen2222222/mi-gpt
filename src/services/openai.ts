@@ -3,6 +3,7 @@ import {
   ChatCompletionMessageParam,
   ChatCompletionTool,
 } from "openai/resources";
+import { ImageGenerateParams } from "openai/resources/images";
 
 import { kEnvs } from "../utils/env";
 import { withDefault } from "../utils/base";
@@ -161,6 +162,19 @@ class OpenAIClient {
       this._logger.log(`✅ Answer: ${content ?? "None"}`.trim());
     }
     return withDefault(content, undefined);
+  }
+
+  async generateImage(params: ImageGenerateParams) {
+    this._init();
+    const model =
+      params.model || this.deployment || kEnvs.OPENAI_IMAGE_MODEL || "gpt-image-1";
+    const response = await this._client!.images
+      .generate({ ...params, model })
+      .catch((error) => {
+        this._logger.error("图像生成失败", error);
+        return null;
+      });
+    return response;
   }
 }
 

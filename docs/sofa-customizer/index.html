@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>沙发定制体验台</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: "Inter", "PingFang SC", system-ui, sans-serif;
+        background: #f5f7fb;
+        color: #1f2933;
+      }
+      body {
+        margin: 0;
+        padding: 2rem;
+        display: flex;
+        justify-content: center;
+      }
+      main {
+        width: min(960px, 100%);
+        background: #ffffffee;
+        border-radius: 16px;
+        box-shadow: 0 12px 48px rgba(46, 59, 125, 0.15);
+        padding: 2.5rem;
+        display: grid;
+        gap: 1.5rem;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 2rem;
+        font-weight: 700;
+      }
+      header p {
+        margin: 0.25rem 0 0;
+        color: #52606d;
+      }
+      label {
+        font-weight: 600;
+        display: block;
+        margin-bottom: 0.35rem;
+        color: #364152;
+      }
+      select,
+      textarea,
+      input[type="file"],
+      button {
+        width: 100%;
+        font-size: 1rem;
+        border-radius: 12px;
+        border: 1px solid #d7dfe7;
+        padding: 0.85rem 1rem;
+        box-sizing: border-box;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+      textarea {
+        min-height: 120px;
+        resize: vertical;
+      }
+      select:focus,
+      textarea:focus,
+      input[type="file"]:focus,
+      button:focus {
+        outline: none;
+        border-color: #6366f1;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+      }
+      button {
+        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        color: #fff;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button[disabled] {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .grid {
+        display: grid;
+        gap: 1.5rem;
+      }
+      .grid.two {
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      }
+      .preview {
+        display: grid;
+        gap: 1rem;
+      }
+      .preview img {
+        width: 100%;
+        border-radius: 12px;
+        border: 1px solid #d7dfe7;
+        background: #f0f4fa;
+      }
+      .status {
+        padding: 1rem;
+        border-radius: 12px;
+        background: #eef2ff;
+        color: #3730a3;
+        border: 1px solid rgba(79, 70, 229, 0.2);
+      }
+      .downloads {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+      }
+      .downloads a {
+        padding: 0.75rem 1rem;
+        border-radius: 10px;
+        background: #1f2933;
+        color: #fff;
+        text-decoration: none;
+        font-weight: 600;
+      }
+      .hint {
+        font-size: 0.875rem;
+        color: #7b8794;
+      }
+      footer {
+        text-align: center;
+        font-size: 0.875rem;
+        color: #7b8794;
+      }
+      @media (max-width: 640px) {
+        body {
+          padding: 1rem;
+        }
+        main {
+          padding: 1.5rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>沙发定制体验台</h1>
+        <p>选择喜欢的款式，上传灵感图案，立即生成专属效果图与布料平铺图。</p>
+      </header>
+
+      <section class="grid">
+        <div>
+          <label for="style">沙发款式</label>
+          <select id="style"></select>
+        </div>
+        <div>
+          <label for="prompt">个性化提示</label>
+          <textarea
+            id="prompt"
+            placeholder="描述希望呈现的风格、色彩、氛围等（可选）"
+          ></textarea>
+        </div>
+        <div>
+          <label for="pattern">上传图案</label>
+          <input id="pattern" type="file" accept="image/*" />
+          <p class="hint">支持 PNG/JPG，文件将以内联 Base64 形式上传至后端。</p>
+        </div>
+        <div>
+          <button id="create">提交设计</button>
+        </div>
+      </section>
+
+      <section class="status" id="status">等待提交设计…</section>
+
+      <section class="grid two">
+        <div class="preview">
+          <div>
+            <h2>沙发效果图</h2>
+            <button id="render">生成效果图</button>
+          </div>
+          <img id="renderPreview" alt="效果图预览" hidden />
+        </div>
+        <div class="preview">
+          <div>
+            <h2>布料平铺图</h2>
+            <button id="fabric">生成平铺图</button>
+          </div>
+          <img id="fabricPreview" alt="平铺图预览" hidden />
+        </div>
+      </section>
+
+      <section class="downloads" id="downloads"></section>
+
+      <footer>
+        <p>提示：在浏览器中直接打开本页面即可体验。请确保后端服务运行在同一主机。</p>
+      </footer>
+    </main>
+
+    <script>
+      const apiBase = localStorage.getItem("sofa-api") || "http://localhost:8787";
+      const dom = {
+        style: document.querySelector("#style"),
+        prompt: document.querySelector("#prompt"),
+        pattern: document.querySelector("#pattern"),
+        create: document.querySelector("#create"),
+        render: document.querySelector("#render"),
+        fabric: document.querySelector("#fabric"),
+        status: document.querySelector("#status"),
+        renderPreview: document.querySelector("#renderPreview"),
+        fabricPreview: document.querySelector("#fabricPreview"),
+        downloads: document.querySelector("#downloads"),
+      };
+
+      let designId = null;
+
+      function setStatus(text) {
+        dom.status.textContent = text;
+      }
+
+      async function loadStyles() {
+        const res = await fetch(`${apiBase}/api/styles`).then((r) => r.json());
+        dom.style.innerHTML = "";
+        res.data.forEach((style) => {
+          const option = document.createElement("option");
+          option.value = style.slug;
+          option.textContent = `${style.name} — ${style.description}`;
+          dom.style.appendChild(option);
+        });
+      }
+
+      function toBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = reader.result;
+            const base64 = result.split(",")[1];
+            resolve({ base64, mime: file.type });
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function createDesign() {
+        if (!dom.style.value) {
+          setStatus("请先选择沙发款式");
+          return;
+        }
+        dom.create.disabled = true;
+        setStatus("正在创建设计…");
+        let patternPayload = {};
+        if (dom.pattern.files[0]) {
+          patternPayload = await toBase64(dom.pattern.files[0]);
+        }
+        const res = await fetch(`${apiBase}/api/designs`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            styleSlug: dom.style.value,
+            prompt: dom.prompt.value || undefined,
+            patternBase64: patternPayload.base64,
+            patternMimeType: patternPayload.mime,
+          }),
+        }).then((r) => r.json());
+        dom.create.disabled = false;
+        if (res.error) {
+          setStatus(`提交失败：${res.error}`);
+          return;
+        }
+        designId = res.data.id;
+        setStatus(`设计已创建（ID: ${designId}），请生成效果图。`);
+      }
+
+      function previewImage(imgElement, path) {
+        if (!path) {
+          imgElement.hidden = true;
+          return;
+        }
+        imgElement.src = `${apiBase}/assets/${path.split("sofa_assets/")[1] ?? path}`;
+        imgElement.hidden = false;
+      }
+
+      function addDownload(label, path) {
+        if (!path) return;
+        const relative = path.split("sofa_assets/")[1] ?? path;
+        const url = `${apiBase}/assets/${relative}`;
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.target = "_blank";
+        anchor.rel = "noreferrer";
+        anchor.textContent = label;
+        dom.downloads.appendChild(anchor);
+      }
+
+      async function triggerGeneration(action) {
+        if (!designId) {
+          setStatus("请先提交设计");
+          return;
+        }
+        const button = action === "render" ? dom.render : dom.fabric;
+        button.disabled = true;
+        setStatus(action === "render" ? "生成效果图中…" : "生成布料平铺图中…");
+        const res = await fetch(`${apiBase}/api/designs/${designId}/${action}`, {
+          method: "POST",
+        }).then((r) => r.json());
+        button.disabled = false;
+        if (res.error) {
+          setStatus(`生成失败：${res.error}`);
+          return;
+        }
+        const { renderPath, fabricPath } = res.data;
+        if (renderPath) {
+          previewImage(dom.renderPreview, renderPath);
+          addDownload("下载效果图", renderPath);
+        }
+        if (fabricPath) {
+          previewImage(dom.fabricPreview, fabricPath);
+          addDownload("下载布料平铺图", fabricPath);
+        }
+        setStatus("生成完成，可继续下载或生成另一项。");
+      }
+
+      dom.create.addEventListener("click", createDesign);
+      dom.render.addEventListener("click", () => triggerGeneration("render"));
+      dom.fabric.addEventListener("click", () => triggerGeneration("fabric"));
+
+      loadStyles().catch((error) => setStatus(`无法加载款式：${error}`));
+    </script>
+  </body>
+</html>
