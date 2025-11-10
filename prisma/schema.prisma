@@ -99,3 +99,31 @@ model LongTermMemory {
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
 }
+
+model SofaStyle {
+  id          String       @id @default(uuid())
+  name        String
+  slug        String       @unique
+  description String?
+  thumbnail   String?
+  metadata    String?
+  designs     SofaDesign[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model SofaDesign {
+  id              String    @id @default(uuid())
+  style           SofaStyle @relation(fields: [styleId], references: [id])
+  styleId         String
+  userPrompt      String?
+  userPatternData String?
+  userPatternMime String?
+  renderPrompt    String
+  renderImagePath String?
+  fabricImagePath String?
+  status          String    @default("PENDING_RENDER")
+  metadata        String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}

@@ -62,3 +62,6 @@ export class MiGPT {
     return this.ai.stop();
   }
 }
+
+export * from "./services/sofa/customization";
+export { createSofaServer } from "./services/sofa/server";
